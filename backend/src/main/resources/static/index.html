@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>记账软件</title>
+    <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div class="page-shell">
+    <div id="appProgress" class="app-progress" hidden>
+        <div class="progress-track"><div id="progressBar" class="progress-bar"></div></div>
+        <span id="progressText">正在加载...</span>
+    </div>
+    <div id="message" class="message" hidden></div>
+
+    <section id="authView" class="auth-layout">
+        <div class="auth-showcase">
+            <span class="brand-badge">Personal Bookkeeping</span>
+            <h1>记账软件</h1>
+            <p class="showcase-copy">为个人日常记账准备的一套轻量原型。账户名即身份，进入后就能直接记录、统计、分析，尽量把常用信息都放到一眼能看到的位置。</p>
+
+            <div class="showcase-metrics">
+                <article class="metric-card">
+                    <span>更轻的登录</span>
+                    <strong>仅账户名</strong>
+                    <p>不再输入密码，适合你自己单机使用。</p>
+                </article>
+                <article class="metric-card">
+                    <span>时间统计</span>
+                    <strong>日 / 周 / 月</strong>
+                    <p>新增按日趋势、工作日分布和月度变化。</p>
+                </article>
+                <article class="metric-card">
+                    <span>财务分析</span>
+                    <strong>可视图表</strong>
+                    <p>分类去向、账户分布、结余和观察建议一起展示。</p>
+                </article>
+            </div>
+
+            <div class="showcase-panel">
+                <div>
+                    <span class="mini-label">适合当前阶段</span>
+                    <h3>先把核心使用感做顺手</h3>
+                </div>
+                <ul class="showcase-list">
+                    <li>账户名注册 / 登录</li>
+                    <li>基础记账 + 编辑删除</li>
+                    <li>按月总览与时间趋势</li>
+                    <li>支出结构和账户分布分析</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="auth-card">
+            <div class="tab-bar">
+                <button class="tab-button active" data-tab="login">登录</button>
+                <button class="tab-button" data-tab="register">注册</button>
+            </div>
+
+            <form id="loginForm" class="auth-form">
+                <h2>进入账本</h2>
+                <p>从已经注册的账户列表里选择一个，再直接进入个人账本。</p>
+                <label>
+                    <span>账户名</span>
+                    <select name="accountName" id="loginAccountSelect" required>
+                        <option value="">正在加载账户列表...</option>
+                    </select>
+                </label>
+                <p id="loginHint" class="auth-hint">如果列表为空，请先切到“注册”创建一个账户。</p>
+                <button type="submit" class="primary-button" id="loginSubmitButton">直接登录</button>
+            </form>
+
+            <form id="registerForm" class="auth-form hidden">
+                <h2>创建账本</h2>
+                <p>第一次使用时只需要给自己起一个账户名，系统会自动初始化默认分类与账户。</p>
+                <label>
+                    <span>账户名</span>
+                    <input name="accountName" type="text" placeholder="例如：mybook" required minlength="2" maxlength="20" pattern="^[A-Za-z0-9_\-\u4e00-\u9fa5]+$">
+                </label>
+                <button type="submit" class="primary-button">创建并进入</button>
+            </form>
+        </div>
+    </section>
+
+    <section id="appView" class="app-layout hidden">
+        <aside class="sidebar">
+            <div class="sidebar-top">
+                <span class="brand-badge">Bookkeeping Workspace</span>
+                <h2>记账软件</h2>
+                <p class="sidebar-copy">把基础记账、时间统计和月度分析集中在一个清晰的工作台里。</p>
+            </div>
+
+            <div class="profile-card">
+                <div class="avatar" id="userAvatar">清</div>
+                <div>
+                    <strong id="userDisplayName">访客</strong>
+                    <p id="userAccountName">@guest</p>
+                </div>
+            </div>
+
+            <div class="quick-note">
+                <span>周期观察</span>
+                <strong id="quickMonthLabel">--</strong>
+                <p id="quickNetLabel">结余分析加载中</p>
+            </div>
+
+            <nav class="workspace-nav" aria-label="账本工作区">
+                <button class="workspace-nav-button active" data-workspace="overview">总览分析</button>
+                <button class="workspace-nav-button" data-workspace="records">记账明细</button>
+                <button class="workspace-nav-button" data-workspace="data">导入导出</button>
+            </nav>
+
+            <div class="account-mini-panel">
+                <div class="panel-title-row">
+                    <h3>账户分布</h3>
+                    <span id="accountMiniCount">实时</span>
+                </div>
+                <div class="account-mini-summary">
+                    <span>总资产</span>
+                    <strong id="accountMiniTotal">--</strong>
+                </div>
+                <div id="accountMiniList" class="account-mini-list"></div>
+            </div>
+
+            <button id="logoutButton" class="ghost-button">退出登录</button>
+        </aside>
+
+        <main class="main-content">
+            <header class="hero-panel">
+                <div class="hero-copy">
+                    <span class="mini-label" id="workspaceBadge">Monthly Intelligence</span>
+                    <h1 id="workspaceTitle">用时间维度看清收支变化</h1>
+                    <p id="workspaceSubtitle">除了记一笔，还能按当前筛选周期看到每天花在哪、哪几天消费更集中、和上一周期相比是更克制还是更放松。</p>
+                </div>
+                <div class="hero-actions">
+                    <label class="period-picker">
+                        <span>分析周期</span>
+                        <select id="periodFilter">
+                            <option value="WEEK">按周</option>
+                            <option value="MONTH" selected>按月</option>
+                            <option value="QUARTER">按季度</option>
+                            <option value="YEAR">按年</option>
+                            <option value="CUSTOM">自定义</option>
+                        </select>
+                    </label>
+                    <label class="month-picker">
+                        <span id="anchorDateLabel">分析月份</span>
+                        <input type="month" id="monthFilter">
+                    </label>
+                    <div class="custom-range hidden" id="customRangeControls">
+                        <label>
+                            <span>开始日期</span>
+                            <input type="date" id="startDateFilter">
+                        </label>
+                        <label>
+                            <span>结束日期</span>
+                            <input type="date" id="endDateFilter">
+                        </label>
+                    </div>
+                    <div class="hero-tip">
+                        <span id="periodLabel">当前周期</span>
+                        <p id="periodRangeLabel">数据范围加载中。</p>
+                    </div>
+                    <button id="refreshOverviewButton" class="primary-button" type="button">刷新数据</button>
+                </div>
+            </header>
+
+            <section class="workspace-view active" data-workspace-panel="overview">
+                <section class="summary-grid" id="summaryGrid"></section>
+
+                <section class="analytics-grid">
+                    <article class="panel panel-wide">
+                        <div class="panel-header">
+                            <div>
+                                <h3>周期按日收支趋势</h3>
+                                <p>用每天的收入和支出变化看消费节奏，而不是只看总额。</p>
+                            </div>
+                        </div>
+                        <div id="dailyTrendChart" class="line-chart"></div>
+                    </article>
+
+                    <article class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>周期观察</h3>
+                                <p>根据当前账目给出简明结论。</p>
+                            </div>
+                        </div>
+                        <div id="insightList" class="insight-list"></div>
+                    </article>
+                </section>
+
+                <section class="panel ai-summary-panel">
+                    <div class="panel-header">
+                        <div>
+                            <h3>AI 总结</h3>
+                            <p>DeepSeek 接口已预留，后续可以按你的分析要求生成总结。</p>
+                        </div>
+                    </div>
+                    <div class="ai-summary-box">
+                        <textarea id="aiPromptInput" rows="3" placeholder="先留一个分析要求入口，例如：帮我总结这个周期里最异常的支出。"></textarea>
+                        <button id="aiSummaryButton" class="secondary-button" type="button">生成总结</button>
+                    </div>
+                    <div id="aiSummaryResult" class="ai-summary-result empty-state">接口已预留，配置 DeepSeek API Key 后可使用。</div>
+                </section>
+
+                <section class="analytics-grid analytics-grid-compact">
+                    <article class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>支出分类饼图</h3>
+                                <p>用面积占比快速看清主要钱花到哪里。</p>
+                            </div>
+                        </div>
+                        <div id="categoryPieChart" class="pie-chart"></div>
+                    </article>
+
+                    <article class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>近 6 月趋势</h3>
+                                <p>观察收入、支出与结余的月度变化。</p>
+                            </div>
+                        </div>
+                        <div id="monthlyTrendChart" class="bar-trend"></div>
+                    </article>
+
+                    <article class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>工作日消费分布</h3>
+                                <p>看看你更容易在哪几天花钱。</p>
+                            </div>
+                        </div>
+                        <div id="weekdayList" class="weekday-list"></div>
+                    </article>
+
+                    <article class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>周期支出去向</h3>
+                                <p>把主要花费类别放到同一个视图里比较。</p>
+                            </div>
+                        </div>
+                        <div id="breakdownList" class="breakdown-list"></div>
+                    </article>
+                </section>
+            </section>
+
+            <section class="workspace-view" data-workspace-panel="records">
+                <section class="content-grid">
+                    <article class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3 id="formTitle">新增账目</h3>
+                                <p>基础记账入口保持简单，先确保记录过程足够顺手。</p>
+                            </div>
+                        </div>
+
+                        <form id="entryForm" class="entry-form">
+                            <div class="type-toggle">
+                                <button type="button" class="type-button active" data-type="EXPENSE">支出</button>
+                                <button type="button" class="type-button" data-type="INCOME">收入</button>
+                            </div>
+
+                            <div class="form-row">
+                                <label>
+                                    <span>金额</span>
+                                    <input name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required>
+                                </label>
+                                <label>
+                                    <span>日期</span>
+                                    <input name="transactionDate" type="date" required>
+                                </label>
+                            </div>
+
+                            <div class="form-row">
+                                <label>
+                                    <span>分类</span>
+                                    <input type="hidden" name="categoryId" id="categorySelect" required>
+                                    <button type="button" class="selector-button" id="categoryPickerButton">
+                                        <span id="selectedCategoryText">选择分类</span>
+                                    </button>
+                                </label>
+                                <label>
+                                    <span>账户</span>
+                                    <input type="hidden" name="accountId" id="accountSelect" required>
+                                    <button type="button" class="selector-button" id="accountPickerButton">
+                                        <span id="selectedAccountText">选择账户</span>
+                                    </button>
+                                </label>
+                            </div>
+
+                            <label>
+                                <span>二级分类</span>
+                                <select id="subCategorySelect">
+                                    <option value="">先选择分类后显示可选细分</option>
+                                </select>
+                            </label>
+
+                            <label>
+                                <span>备注</span>
+                                <textarea name="note" rows="3" placeholder="例如：午饭、打车、工资到账"></textarea>
+                            </label>
+
+                            <div class="form-actions">
+                                <button type="submit" class="primary-button" id="submitEntryButton">保存账目</button>
+                            </div>
+                        </form>
+                    </article>
+
+                    <article class="panel panel-stack">
+                        <div class="mini-panel">
+                            <div class="panel-header">
+                                <div>
+                                    <h3>周期大额支出</h3>
+                                    <p>快速查看最需要复盘的几笔消费。</p>
+                                </div>
+                            </div>
+                            <div id="topExpenseList" class="top-expense-list"></div>
+                        </div>
+                    </article>
+                </section>
+
+                <section class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h3>完整账目记录</h3>
+                            <p>结合周期、类型和关键词筛选，作为日常核对与修改入口。</p>
+                        </div>
+                    </div>
+
+                    <div class="filters">
+                        <label>
+                            <span>类型</span>
+                            <select id="typeFilter">
+                                <option value="">全部</option>
+                                <option value="EXPENSE">支出</option>
+                                <option value="INCOME">收入</option>
+                            </select>
+                        </label>
+                        <label>
+                            <span>开始日期</span>
+                            <input id="entryStartDateFilter" type="date">
+                        </label>
+                        <label>
+                            <span>结束日期</span>
+                            <input id="entryEndDateFilter" type="date">
+                        </label>
+                        <label>
+                            <span>项目/分类</span>
+                            <input id="categoryKeywordFilter" type="text" list="categoryFilterOptions" placeholder="可搜索或从现有分类选择">
+                            <datalist id="categoryFilterOptions"></datalist>
+                        </label>
+                        <label>
+                            <span>账户</span>
+                            <input id="accountKeywordFilter" type="text" list="accountFilterOptions" placeholder="可搜索或从现有账户选择">
+                            <datalist id="accountFilterOptions"></datalist>
+                        </label>
+                        <label>
+                            <span>备注</span>
+                            <input id="noteKeywordFilter" type="text" placeholder="例如：午饭、工资">
+                        </label>
+                        <button id="searchButton" class="secondary-button">筛选</button>
+                        <button id="resetSearchButton" class="ghost-button" type="button">重置</button>
+                    </div>
+
+                    <div id="entryList" class="entry-list"></div>
+                    <div id="entryPagination" class="entry-pagination"></div>
+                </section>
+            </section>
+
+            <section class="workspace-view" data-workspace-panel="data">
+                <section class="data-grid">
+                    <article class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>导入向导</h3>
+                                <p>可直接选择原始账簿 CSV，也可上传自定义 CSV 后指定字段对应关系。</p>
+                            </div>
+                        </div>
+                        <form id="importForm" class="entry-form">
+                            <label>
+                                <span>CSV 文件</span>
+                                <input id="csvFiles" name="files" type="file" accept=".csv,text/csv" multiple>
+                            </label>
+                            <div class="mapping-grid">
+                                <label><span>日期字段</span><select id="mapDate"></select></label>
+                                <label><span>类型字段</span><select id="mapType"></select></label>
+                                <label><span>金额字段</span><select id="mapAmount"></select></label>
+                                <label><span>收入字段</span><select id="mapReceive"></select></label>
+                                <label><span>支出字段</span><select id="mapExpend"></select></label>
+                                <label><span>分类字段</span><select id="mapCategory"></select></label>
+                                <label><span>账户字段</span><select id="mapAccount"></select></label>
+                                <label><span>备注字段</span><select id="mapNote"></select></label>
+                            </div>
+                            <div class="form-actions">
+                                <button type="button" class="secondary-button" id="previewImportButton">读取字段</button>
+                                <button type="submit" class="primary-button">导入账目</button>
+                            </div>
+                        </form>
+                        <div id="importResult" class="import-result empty-state">选择 CSV 后先读取字段，系统会自动给出推荐映射。</div>
+                    </article>
+
+                    <article class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>导出账本</h3>
+                                <p>导出当前筛选口径下的标准 CSV，字段固定为日期、收支、金额、分类、账户和备注。</p>
+                            </div>
+                        </div>
+                        <div class="export-actions">
+                            <button id="exportCsvButton" class="primary-button">导出当前筛选</button>
+                        </div>
+                        <div class="schema-list">
+                            <article><strong>保留</strong><span>账户、收支分类、账目流水、备注</span></article>
+                            <article><strong>校验</strong><span>日期与金额必填，金额统一保留两位小数</span></article>
+                            <article><strong>去重</strong><span>日期、金额、分类一致时视为重复</span></article>
+                            <article><strong>过滤</strong><span>开户、转账、债权债务、证券外汇等复杂投资数据不进入核心账本</span></article>
+                        </div>
+                    </article>
+                </section>
+            </section>
+        </main>
+    </section>
+</div>
+
+<div id="editEntryModal" class="selection-modal hidden" role="dialog" aria-modal="true">
+    <div class="edit-entry-dialog">
+        <div class="selection-header">
+            <div>
+                <h3>编辑账目</h3>
+                <p>修改当前记录，不影响左侧新增账目表单。</p>
+            </div>
+            <button type="button" class="icon-button" id="closeEditEntryButton">×</button>
+        </div>
+        <form id="editEntryForm" class="entry-form">
+            <div class="type-toggle">
+                <button type="button" class="type-button active" data-edit-type="EXPENSE">支出</button>
+                <button type="button" class="type-button" data-edit-type="INCOME">收入</button>
+            </div>
+            <div class="form-row">
+                <label>
+                    <span>金额</span>
+                    <input name="amount" type="number" min="0.01" step="0.01" required>
+                </label>
+                <label>
+                    <span>日期</span>
+                    <input name="transactionDate" type="date" required>
+                </label>
+            </div>
+            <div class="form-row">
+                <label>
+                    <span>分类</span>
+                    <input type="hidden" name="categoryId" id="editCategorySelect" required>
+                    <button type="button" class="selector-button" id="editCategoryPickerButton">
+                        <span id="editSelectedCategoryText">选择分类</span>
+                    </button>
+                </label>
+                <label>
+                    <span>账户</span>
+                    <input type="hidden" name="accountId" id="editAccountSelect" required>
+                    <button type="button" class="selector-button" id="editAccountPickerButton">
+                        <span id="editSelectedAccountText">选择账户</span>
+                    </button>
+                </label>
+            </div>
+            <label>
+                <span>备注</span>
+                <textarea name="note" rows="3" placeholder="例如：午饭、打车、工资到账"></textarea>
+            </label>
+            <div class="form-actions">
+                <button type="submit" class="primary-button">保存修改</button>
+                <button type="button" class="ghost-button" id="cancelEditEntryButton">取消</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="selectionModal" class="selection-modal hidden" role="dialog" aria-modal="true">
+    <div class="selection-dialog">
+        <div class="selection-header">
+            <div>
+                <h3 id="selectionTitle">选择项目</h3>
+                <p id="selectionHint">选择后会回填到当前账目。</p>
+            </div>
+            <button type="button" class="icon-button" id="closeSelectionButton">×</button>
+        </div>
+        <div class="selection-search-row">
+            <label>
+                <span>搜索</span>
+                <input id="selectionSearchInput" type="text" placeholder="输入名称快速筛选">
+            </label>
+            <label>
+                <span>从现有项选择</span>
+                <select id="selectionQuickSelect">
+                    <option value="">请选择</option>
+                </select>
+            </label>
+        </div>
+        <div id="selectionTabs" class="selection-tabs"></div>
+        <div id="selectionGrid" class="selection-grid"></div>
+        <form id="selectionCreateForm" class="selection-create-form">
+            <div class="form-row">
+                <label>
+                    <span id="selectionNameLabel">名称</span>
+                    <input id="selectionNameInput" type="text" maxlength="80" placeholder="新增名称">
+                </label>
+                <label id="selectionExtraField">
+                    <span id="selectionExtraLabel">初始余额</span>
+                    <input id="selectionExtraInput" type="number" step="0.01" value="0.00">
+                </label>
+            </div>
+            <button type="submit" class="primary-button" id="selectionCreateButton">新增</button>
+        </form>
+    </div>
+</div>
+
+<script src="./app.js"></script>
+</body>
+</html>

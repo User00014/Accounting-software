@@ -1,0 +1,35 @@
+# Local runtime and dependency caches
+.runtime/
+backend/.mvn/
+backend/.m2/
+backend/target/
+
+# Local database files
+backend/data/
+*.mv.db
+*.trace.db
+*.lock.db
+
+# Logs and temporary output
+*.log
+*.err.log
+*.tmp
+*.temp
+
+# Private bookkeeping exports and local documents
+账本/
+*.docx
+
+# Environment and secret files
+.env
+.env.*
+*.local
+application-local.yml
+application-*.local.yml
+
+# IDE and OS files
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
