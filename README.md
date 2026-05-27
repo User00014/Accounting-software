@@ -6,6 +6,8 @@
 - 后端：Java 21 + Spring Boot 3 + Spring Data JPA
 - 数据库：H2 文件型 SQL 数据库
 
+首次启动时会在 `backend/data/` 下自动创建本地 H2 数据库文件；仓库只保留目录占位文件，不上传个人数据库内容。
+
 ## 当前已实现
 
 - 仅账户名登录 / 注册
@@ -91,6 +93,11 @@ JDBC URL：
 ```text
 jdbc:h2:file:./data/bookkeeper-db
 ```
+
+AI 总结支持两种密钥来源：
+
+- 服务端环境变量 `DEEPSEEK_API_KEY`
+- 页面里的 DeepSeek API Key 输入框（仅保存在当前浏览器本地）
 
 ## 后续很适合继续补的内容
 

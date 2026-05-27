@@ -199,10 +199,13 @@
                         </div>
                     </div>
                     <div class="ai-summary-box">
-                        <textarea id="aiPromptInput" rows="3" placeholder="先留一个分析要求入口，例如：帮我总结这个周期里最异常的支出。"></textarea>
+                        <div class="ai-summary-fields">
+                            <input id="aiApiKeyInput" type="password" autocomplete="off" placeholder="DeepSeek API Key（可选，本机保存）">
+                            <textarea id="aiPromptInput" rows="3" placeholder="先留一个分析要求入口，例如：帮我总结这个周期里最异常的支出。"></textarea>
+                        </div>
                         <button id="aiSummaryButton" class="secondary-button" type="button">生成总结</button>
                     </div>
-                    <div id="aiSummaryResult" class="ai-summary-result empty-state">接口已预留，配置 DeepSeek API Key 后可使用。</div>
+                    <div id="aiSummaryResult" class="ai-summary-result empty-state">可在页面填写 DeepSeek API Key，或使用服务端环境变量。</div>
                 </section>
 
                 <section class="analytics-grid analytics-grid-compact">

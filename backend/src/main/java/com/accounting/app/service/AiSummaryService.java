@@ -64,11 +64,12 @@ public class AiSummaryService {
 
     @Transactional(readOnly = true)
     public Map<String, Object> summarize(Long userId, AiSummaryRequest request) {
-        if (apiKey == null || apiKey.isBlank()) {
+        String effectiveApiKey = resolveApiKey(request);
+        if (effectiveApiKey.isBlank()) {
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("configured", false);
             payload.put("model", model);
-            payload.put("message", "AI 工具调用流程已接好，请先在应用配置中填写 DeepSeek API Key。");
+            payload.put("message", "AI 工具调用流程已接好，请先在页面或应用配置中填写 DeepSeek API Key。");
             payload.put("toolDesign", List.of(
                     "overview：收支摘要、Top 分类、Top 支出。",
                     "large：大额收支。",
@@ -86,7 +87,7 @@ public class AiSummaryService {
         List<String> calledTools = new ArrayList<>();
 
         try {
-            JsonNode message = requestChatCompletion(messages, tools);
+            JsonNode message = requestChatCompletion(messages, tools, effectiveApiKey);
             int rounds = 0;
             while (hasToolCalls(message) && rounds < MAX_TOOL_ROUNDS) {
                 rounds++;
@@ -103,7 +104,7 @@ public class AiSummaryService {
                     ));
                 }
 
-                message = requestChatCompletion(messages, tools);
+                message = requestChatCompletion(messages, tools, effectiveApiKey);
             }
 
             String content = message.path("content").asText("");
@@ -147,7 +148,8 @@ public class AiSummaryService {
     }
 
     private JsonNode requestChatCompletion(List<Map<String, Object>> messages,
-                                           List<Map<String, Object>> tools) throws IOException, InterruptedException {
+                                           List<Map<String, Object>> tools,
+                                           String effectiveApiKey) throws IOException, InterruptedException {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("model", model);
         body.put("messages", messages);
@@ -159,7 +161,7 @@ public class AiSummaryService {
         HttpRequest httpRequest = HttpRequest.newBuilder()
                 .uri(URI.create(baseUrl.replaceAll("/+$", "") + "/chat/completions"))
                 .timeout(java.time.Duration.ofSeconds(60))
-                .header("Authorization", "Bearer " + apiKey)
+                .header("Authorization", "Bearer " + effectiveApiKey)
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(body)))
                 .build();
@@ -169,6 +171,13 @@ public class AiSummaryService {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "AI 服务返回异常：" + response.statusCode());
         }
         return objectMapper.readTree(response.body()).path("choices").path(0).path("message");
+    }
+
+    private String resolveApiKey(AiSummaryRequest request) {
+        if (request != null && request.apiKey() != null && !request.apiKey().isBlank()) {
+            return request.apiKey().trim();
+        }
+        return apiKey == null ? "" : apiKey.trim();
     }
 
     private HttpClient httpClient() {

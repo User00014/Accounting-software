@@ -5,7 +5,8 @@ backend/.m2/
 backend/target/
 
 # Local database files
-backend/data/
+backend/data/*
+!backend/data/.gitkeep
 *.mv.db
 *.trace.db
 *.lock.db

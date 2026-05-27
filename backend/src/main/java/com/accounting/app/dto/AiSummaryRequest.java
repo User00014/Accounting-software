@@ -12,6 +12,9 @@ public record AiSummaryRequest(
 
         String startDate,
 
-        String endDate
+        String endDate,
+
+        @Size(max = 200, message = "API Key 不能超过 200 字")
+        String apiKey
 ) {
 }

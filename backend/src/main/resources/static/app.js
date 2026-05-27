@@ -64,6 +64,7 @@ const categoryPieChart = document.getElementById('categoryPieChart');
 const weekdayList = document.getElementById('weekdayList');
 const insightList = document.getElementById('insightList');
 const aiPromptInput = document.getElementById('aiPromptInput');
+const aiApiKeyInput = document.getElementById('aiApiKeyInput');
 const aiSummaryButton = document.getElementById('aiSummaryButton');
 const aiSummaryResult = document.getElementById('aiSummaryResult');
 const topExpenseList = document.getElementById('topExpenseList');
@@ -203,6 +204,15 @@ endDateFilter.addEventListener('change', markPeriodDirty);
 refreshOverviewButton.addEventListener('click', refreshCurrentPeriod);
 previewImportButton.addEventListener('click', previewImportFields);
 exportCsvButton.addEventListener('click', exportCsv);
+aiApiKeyInput.value = localStorage.getItem('bookkeeper_deepseek_api_key') || '';
+aiApiKeyInput.addEventListener('change', () => {
+    const value = aiApiKeyInput.value.trim();
+    if (value) {
+        localStorage.setItem('bookkeeper_deepseek_api_key', value);
+    } else {
+        localStorage.removeItem('bookkeeper_deepseek_api_key');
+    }
+});
 aiSummaryButton.addEventListener('click', generateAiSummary);
 categoryPickerButton.addEventListener('click', () => openSelectionModal('category', 'create'));
 accountPickerButton.addEventListener('click', () => openSelectionModal('account', 'create'));
@@ -1193,7 +1203,8 @@ async function generateAiSummary() {
                 period: periodFilter.value,
                 month: monthFilter.value,
                 startDate: state.overview?.startDate || '',
-                endDate: state.overview?.endDate || ''
+                endDate: state.overview?.endDate || '',
+                apiKey: aiApiKeyInput.value.trim()
             })
         }));
         aiSummaryResult.classList.remove('empty-state');

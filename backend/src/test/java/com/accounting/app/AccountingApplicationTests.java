@@ -29,6 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.datasource.url=jdbc:h2:mem:testdb;MODE=MySQL;DB_CLOSE_DELAY=-1",
         "spring.datasource.driver-class-name=org.h2.Driver",
         "spring.jpa.hibernate.ddl-auto=create-drop",
+        "app.ai.deepseek.base-url=http://127.0.0.1:1",
         "app.ai.deepseek.api-key="
 })
 class AccountingApplicationTests {
@@ -141,6 +142,22 @@ class AccountingApplicationTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.configured").value(false))
                 .andExpect(jsonPath("$.model").value("deepseek-v4-flash"));
+    }
+
+    @Test
+    void aiSummaryEndpointAcceptsRequestApiKey() throws Exception {
+        String token = registerAndGetToken("ai_key_user");
+
+        mockMvc.perform(post("/api/ai/summary")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "prompt": "先预留接口",
+                                  "apiKey": "test-key"
+                                }
+                                """))
+                .andExpect(status().isBadGateway());
     }
 
     @Test

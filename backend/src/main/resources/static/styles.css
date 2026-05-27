@@ -1271,6 +1271,11 @@ textarea:focus {
     align-items: stretch;
 }
 
+.ai-summary-fields {
+    display: grid;
+    gap: 10px;
+}
+
 .ai-summary-box textarea {
     min-height: 84px;
     resize: vertical;
